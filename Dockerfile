@@ -10,11 +10,11 @@ RUN <<EOF
     echo "node: $(node --version)"
     echo "npm: $(npm --version)"
 
-    npm ci --no-progress
-    npm run deploy --no-progress
+    npm ci --no-audit --no-fund --no-progress --prefer-offline
+    npm run deploy
 EOF
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0${IMAGESUFFIX} AS build-dotnet
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0${IMAGESUFFIX} AS build-dotnet
 ARG CONFIGURATION=Release
 ARG TARGETARCH
 ARG TARGETOS
@@ -86,11 +86,12 @@ RUN --mount=type=secret,id=ASF_PRIVATE_SNK --mount=type=secret,id=STEAM_TOKEN_DU
     done
 EOF
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0${IMAGESUFFIX} AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0${IMAGESUFFIX} AS runtime
 ENV ASF_PATH=/app
 ENV ASF_UID=1000
 ENV ASPNETCORE_URLS=
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=true
+ENV DOTNET_EnableDiagnostics=0
 ENV DOTNET_NOLOGO=true
 
 LABEL maintainer="guihkx <626206+guihkx@users.noreply.github.com>" \
@@ -110,12 +111,16 @@ RUN <<EOF
 
     mkdir -p "$ASF_PATH"
 
-    if ! id -u "$ASF_UID" >/dev/null 2>&1; then
-        groupadd -r -g "$ASF_UID" "asf"
-        useradd -r -d "$ASF_PATH" -g "$ASF_UID" -u "$ASF_UID" "asf"
+    if ! getent group "$ASF_UID" > /dev/null; then
+        groupadd -r -g "$ASF_UID" "asf-${ASF_UID}"
     fi
 
-    chown -hR "${ASF_UID}:${ASF_UID}" "$ASF_PATH" /asf
+    if ! getent passwd "$ASF_UID" > /dev/null; then
+        useradd -r -d "$ASF_PATH" -g "$ASF_UID" -u "$ASF_UID" "asf-${ASF_UID}"
+    fi
+
+    chown -hR "${ASF_UID}:${ASF_UID}" "$ASF_PATH" || chown -h "${ASF_UID}:${ASF_UID}" "$ASF_PATH"
+    chown -hR "${ASF_UID}:${ASF_UID}" /asf
 
     ln -s /asf/ArchiSteamFarm.sh /usr/bin/ArchiSteamFarm
 EOF

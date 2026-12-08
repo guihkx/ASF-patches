@@ -8,7 +8,7 @@ Subject: Remove stupid startup delay
  1 file changed, 12 deletions(-)
 
 diff --git a/ArchiSteamFarm/Core/ASF.cs b/ArchiSteamFarm/Core/ASF.cs
-index d18c1bd9c..fe421c31c 100644
+index 7e50257f1..79dd3543f 100644
 --- a/ArchiSteamFarm/Core/ASF.cs
 +++ b/ArchiSteamFarm/Core/ASF.cs
 @@ -53,9 +53,6 @@
@@ -21,10 +21,10 @@ index d18c1bd9c..fe421c31c 100644
  	[PublicAPI]
  	public static readonly ArchiLogger ArchiLogger = new(SharedInfo.ASF);
  
-@@ -491,10 +488,6 @@ private static async Task OnCreatedJsonFile(string name, string fullPath) {
- 			await bot.OnConfigChanged(false).ConfigureAwait(false);
+@@ -491,10 +488,6 @@ private static async Task OnCreatedJsonFile(string name, string fullPath, Cancel
+ 			await bot.OnConfigChanged(false, cancellationToken).ConfigureAwait(false);
  		} else {
- 			await Bot.RegisterBot(botName).ConfigureAwait(false);
+ 			await Bot.RegisterBot(botName, cancellationToken).ConfigureAwait(false);
 -
 -			if (Bot.Bots.Count > MaximumRecommendedBotsCount) {
 -				ArchiLogger.LogGenericWarning(Strings.FormatWarningExcessiveBotsCount(MaximumRecommendedBotsCount));
@@ -32,18 +32,18 @@ index d18c1bd9c..fe421c31c 100644
  		}
  	}
  
-@@ -690,11 +683,6 @@ private static async Task RegisterBots() {
+@@ -690,11 +683,6 @@ private static async Task RegisterBots(CancellationToken cancellationToken = def
  				ArchiLogger.LogGenericWarning(Strings.ErrorNoBotsDefined);
  
  				return;
 -			case > MaximumRecommendedBotsCount:
 -				ArchiLogger.LogGenericWarning(Strings.FormatWarningExcessiveBotsCount(MaximumRecommendedBotsCount));
--				await Task.Delay(SharedInfo.InformationDelay).ConfigureAwait(false);
+-				await Task.Delay(SharedInfo.InformationDelay, cancellationToken).ConfigureAwait(false);
 -
 -				break;
  		}
  
- 		await Utilities.InParallel(botNames.OrderBy(static botName => botName, Bot.BotsComparer).Select(Bot.RegisterBot)).ConfigureAwait(false);
+ 		await Utilities.InParallel(botNames.OrderBy(static botName => botName, Bot.BotsComparer).Select(botName => Bot.RegisterBot(botName, cancellationToken)), cancellationToken).ConfigureAwait(false);
 -- 
-2.56.0
+2.56.1
 

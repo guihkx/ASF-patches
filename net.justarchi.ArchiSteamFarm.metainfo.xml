@@ -36,6 +36,9 @@
     <binary>ArchiSteamFarm</binary>
   </provides>
   <releases>
+    <release version="7.0.0.11" date="2026-12-02">
+      <description/>
+    </release>
     <release version="6.3.11.7" date="2026-11-01">
       <description/>
     </release>
